@@ -1,12 +1,17 @@
 {
   "expo": {
-    "name": "pulsego-mobile",
+    "name": "PulseGo",
     "slug": "pulsego-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/logo.png",
     "scheme": "pulsegomobile",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1E6B2A"
+    },
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
@@ -19,7 +24,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ajiangriawan.pulsegomobile"
     },
     "web": {
       "output": "static",
@@ -45,6 +51,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6640327f-e44a-4ae6-b5bf-e62c1f63ccde"
+      }
     }
   }
 }
