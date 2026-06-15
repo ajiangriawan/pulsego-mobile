@@ -13,6 +13,7 @@ export default function BottomNav({ activeRoute }) {
 
   return (
     <View style={styles.bottomNav}>
+      {/* 1. Beranda */}
       <TouchableOpacity style={styles.navItem} onPress={() => router.push("/")}>
         <Ionicons
           name={activeRoute === "home" ? "home" : "home-outline"}
@@ -29,6 +30,7 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
+      {/* 2. Eksplor */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/explore")}
@@ -48,6 +50,27 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
+      {/* 3. Asisten AI (BARU - Di Tengah) */}
+      <TouchableOpacity
+        style={styles.navItem}
+        onPress={() => router.push("/chat")}
+      >
+        <Ionicons
+          name={activeRoute === "chat" ? "chatbubbles" : "chatbubbles-outline"}
+          size={24}
+          color={activeRoute === "chat" ? "#3A9E3F" : "#9CA3AF"}
+        />
+        <Text
+          style={[
+            styles.navText,
+            activeRoute === "chat" && { color: "#3A9E3F" },
+          ]}
+        >
+          Asisten
+        </Text>
+      </TouchableOpacity>
+
+      {/* 4. Pesanan (Riwayat) */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/history")}
@@ -67,6 +90,7 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
+      {/* 5. Profil */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/profile")}

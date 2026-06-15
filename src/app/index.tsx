@@ -15,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import BASE_URL from "../.././config";
 import BottomNav from "../components/BottomNav";
 
 export default function HomeScreen() {
@@ -27,19 +28,22 @@ export default function HomeScreen() {
 
   const fetchHomeData = async (lat = null, lng = null) => {
     try {
-      // PERHATIAN: Ganti dengan URL Ngrok aktifmu SEKARANG
-      let apiUrl = "https://gondola-overreach-equation.ngrok-free.dev/api/home";
+      // 1. Buat variabel berisi TEKS alamat URL-nya saja (tanpa await fetch)
+      let apiUrl = `${BASE_URL}/api/home`;
 
+      // 2. Tambahkan parameter lokasi jika ada
       if (lat && lng) {
         apiUrl += `?lat=${lat}&lng=${lng}`;
       }
 
+      // 3. BARU eksekusi fetch-nya di sini menggunakan apiUrl yang sudah utuh
       const response = await fetch(apiUrl, {
         headers: {
           Accept: "application/json",
-          "ngrok-skip-browser-warning": "true",
+          "ngrok-skip-browser-warning": "true", // Jangan lupa ini untuk Ngrok
         },
       });
+
       const result = await response.json();
 
       if (result.success) {

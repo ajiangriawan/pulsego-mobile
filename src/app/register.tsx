@@ -4,18 +4,19 @@ import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import BASE_URL from "../.././config";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -41,19 +42,16 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       // GANTI URL NGROK KAMU DI SINI
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          // Tambahkan phone ke dalam data yang dikirim ke Laravel
-          body: JSON.stringify({ name, email, phone, password }),
+      const response = await fetch(`${BASE_URL}/api/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        // Tambahkan phone ke dalam data yang dikirim ke Laravel
+        body: JSON.stringify({ name, email, phone, password }),
+      });
 
       const result = await response.json();
 

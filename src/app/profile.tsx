@@ -14,7 +14,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import BottomNav from "../components/BottomNav"; // Pastikan path ini benar
+import BASE_URL from "../.././config";
+import BottomNav from "../components/BottomNav";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -37,16 +38,13 @@ export default function ProfileScreen() {
       }
 
       // GANTI URL NGROK KAMU DI SINI
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/user",
-        {
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`, // Bawa tiket masuknya!
-            "ngrok-skip-browser-warning": "true",
-          },
+      const response = await fetch(`${BASE_URL}/api/user`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`, // Bawa tiket masuknya!
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+      });
 
       const result = await response.json();
 
@@ -77,17 +75,14 @@ export default function ProfileScreen() {
             const token = await SecureStore.getItemAsync("userToken");
 
             // Beritahu server untuk menghapus token ini
-            await fetch(
-              "https://gondola-overreach-equation.ngrok-free.dev/api/logout",
-              {
-                method: "POST",
-                headers: {
-                  Accept: "application/json",
-                  Authorization: `Bearer ${token}`,
-                  "ngrok-skip-browser-warning": "true",
-                },
+            await fetch(`${BASE_URL}/api/logout`, {
+              method: "POST",
+              headers: {
+                Accept: "application/json",
+                Authorization: `Bearer ${token}`,
+                "ngrok-skip-browser-warning": "true",
               },
-            );
+            });
 
             // Hapus token dari brankas HP
             await SecureStore.deleteItemAsync("userToken");

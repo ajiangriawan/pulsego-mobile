@@ -3,18 +3,19 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import { WebView } from "react-native-webview"; // <-- Import WebView
+import { WebView } from "react-native-webview";
+import BASE_URL from "../.././config";
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -60,19 +61,16 @@ export default function CheckoutScreen() {
         items: selectedItems,
       };
 
-      const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/checkout`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify(payload),
+      const response = await fetch(`${BASE_URL}/api/checkout`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        body: JSON.stringify(payload),
+      });
 
       const result = await response.json();
 

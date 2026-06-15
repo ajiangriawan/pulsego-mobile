@@ -3,17 +3,18 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import BASE_URL from "../.././config";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -30,18 +31,15 @@ export default function ForgotPasswordScreen() {
 
     try {
       // GANTI URL NGROK KAMU DI SINI
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/forgot-password",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify({ email }),
+      const response = await fetch(`${BASE_URL}/api/forgot-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        body: JSON.stringify({ email }),
+      });
 
       const result = await response.json();
 

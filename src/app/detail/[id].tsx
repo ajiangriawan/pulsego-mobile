@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import BASE_URL from "../../../config";
 
 const { width } = Dimensions.get("window");
 
@@ -54,15 +55,12 @@ export default function FieldDetail() {
 
   const fetchDetail = async () => {
     try {
-      const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/fields/${id}`,
-        {
-          headers: {
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
+      const response = await fetch(`${BASE_URL}/api/fields/${id}`, {
+        headers: {
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+      });
       const result = await response.json();
       if (result.success) setField(result.data);
     } catch (error) {
@@ -77,7 +75,7 @@ export default function FieldDetail() {
 
     try {
       const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/fields/${id}/times?date=${dateStr}`,
+        `${BASE_URL}/api/fields/${id}/times?date=${dateStr}`,
         {
           headers: {
             Accept: "application/json",

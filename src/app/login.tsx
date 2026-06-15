@@ -16,6 +16,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import BASE_URL from "../.././config";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -33,18 +34,15 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       // PERHATIAN: Ganti URL Ngrok dengan yang aktif hari ini
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify({ email, password }),
+      const response = await fetch(`${BASE_URL}/api/login`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        body: JSON.stringify({ email, password }),
+      });
 
       const result = await response.json();
 

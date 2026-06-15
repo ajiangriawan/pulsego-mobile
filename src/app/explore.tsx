@@ -3,17 +3,18 @@ import * as Location from "expo-location";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Image,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Image,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import BASE_URL from "../.././config";
 import BottomNav from "../components/BottomNav";
 
 export default function ExploreScreen() {
@@ -69,7 +70,7 @@ export default function ExploreScreen() {
     setLoading(true);
     try {
       // GANTI URL NGROK KAMU DI SINI
-      let apiUrl = `https://gondola-overreach-equation.ngrok-free.dev/api/fields?`;
+      let apiUrl = `${BASE_URL}/api/fields?`;
 
       if (lat && lng) apiUrl += `lat=${lat}&lng=${lng}&`;
       if (search) apiUrl += `search=${search}&`;

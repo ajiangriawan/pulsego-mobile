@@ -17,6 +17,7 @@ import {
   View,
 } from "react-native";
 import { WebView } from "react-native-webview";
+import BASE_URL from "../.././config";
 import BottomNav from "../components/BottomNav";
 
 export default function HistoryScreen() {
@@ -53,16 +54,13 @@ export default function HistoryScreen() {
         return;
       }
 
-      const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/history`,
-        {
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-            "ngrok-skip-browser-warning": "true",
-          },
+      const response = await fetch(`${BASE_URL}/api/history`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+      });
 
       const result = await response.json();
       if (result.success) {
@@ -84,7 +82,7 @@ export default function HistoryScreen() {
     try {
       const token = await SecureStore.getItemAsync("userToken");
       const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/history/${orderId}/pay-remaining`,
+        `${BASE_URL}/api/history/${orderId}/pay-remaining`,
         {
           method: "POST",
           headers: {
@@ -161,7 +159,7 @@ export default function HistoryScreen() {
     try {
       const token = await SecureStore.getItemAsync("userToken");
       const response = await fetch(
-        `https://gondola-overreach-equation.ngrok-free.dev/api/history/${selectedOrder.id}/cancel`,
+        `${BASE_URL}/api/history/${selectedOrder.id}/cancel`,
         {
           method: "POST",
           headers: {

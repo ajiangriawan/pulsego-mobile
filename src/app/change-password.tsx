@@ -4,18 +4,19 @@ import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import BASE_URL from "../.././config";
 
 export default function ChangePasswordScreen() {
   const router = useRouter();
@@ -40,24 +41,21 @@ export default function ChangePasswordScreen() {
     setLoading(true);
     try {
       const token = await SecureStore.getItemAsync("userToken");
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/password",
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          // Key disesuaikan dengan validasi di Laravel
-          body: JSON.stringify({
-            current_password: currentPassword,
-            new_password: newPassword,
-            new_password_confirmation: confirmPassword,
-          }),
+      const response = await fetch(`${BASE_URL}/api/password`, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        // Key disesuaikan dengan validasi di Laravel
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+          new_password_confirmation: confirmPassword,
+        }),
+      });
       const result = await response.json();
 
       if (result.success) {

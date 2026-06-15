@@ -1,15 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-    Image,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Image,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import BASE_URL from "../.././config";
 
 export default function TicketScreen() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function TicketScreen() {
   const isDp = params.status === "DP PAID";
   const statusColor = isPaid ? "#16A34A" : isDp ? "#CA8A04" : "#DC2626";
 
-  const validationUrl = `https://gondola-overreach-equation.ngrok-free.dev/validate/${params.invoice}`;
+  const validationUrl = `${BASE_URL}/validate/${params.invoice}`;
   const qrCodeImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(validationUrl)}`;
 
   return (

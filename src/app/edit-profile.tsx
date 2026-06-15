@@ -4,17 +4,17 @@ import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function EditProfileScreen() {
@@ -32,16 +32,13 @@ export default function EditProfileScreen() {
   const fetchCurrentData = async () => {
     try {
       const token = await SecureStore.getItemAsync("userToken");
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/user",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
+      const response = await fetch("${BASE_URL}/api/user", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+      });
       const result = await response.json();
       if (result.success) {
         setName(result.data.name);
@@ -60,19 +57,16 @@ export default function EditProfileScreen() {
     setLoading(true);
     try {
       const token = await SecureStore.getItemAsync("userToken");
-      const response = await fetch(
-        "https://gondola-overreach-equation.ngrok-free.dev/api/profile",
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "ngrok-skip-browser-warning": "true",
-          },
-          body: JSON.stringify({ name, phone }),
+      const response = await fetch("${BASE_URL}/api/profile", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
         },
-      );
+        body: JSON.stringify({ name, phone }),
+      });
       const result = await response.json();
       if (result.success) {
         Alert.alert("Sukses", "Profil berhasil diperbarui!", [
