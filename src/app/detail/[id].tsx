@@ -213,7 +213,7 @@ export default function FieldDetail() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 120 }}
       >
         {/* Gallery Slider */}
         <View style={styles.imageContainer}>
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    marginBottom: 60,
+    marginBottom: 100,
     backgroundColor: "white",
     padding: 20,
     borderTopWidth: 1,

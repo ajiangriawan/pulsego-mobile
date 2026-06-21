@@ -2,24 +2,27 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    KeyboardAvoidingView,
-    Platform,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
-import BASE_URL from "../../config"; // Pastikan path config.js mu benar
+import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- 1. IMPORT HOOK SAFE AREA
+import BASE_URL from "../../config";
 
 export default function ChatScreen() {
   const router = useRouter();
   const flatListRef = useRef(null);
 
-  // State mengikuti struktur yang sama persis dengan Livewire kamu
+  // <--- 2. PANGGIL HOOK UNTUK MEMBACA BATAS BAWAH LAYAR
+  const insets = useSafeAreaInsets();
+
   const [chatHistory, setChatHistory] = useState([
     {
       role: "model",
@@ -34,11 +37,9 @@ export default function ChatScreen() {
   const [userMessage, setUserMessage] = useState("");
   const [isAiTyping, setIsAiTyping] = useState(false);
 
-  // Dummy koordinat (bisa kamu integrasikan dengan modul GPS React Native nanti)
   const lat = null;
   const lng = null;
 
-  // Efek untuk auto-scroll setiap kali chatHistory berubah
   useEffect(() => {
     if (chatHistory.length > 0) {
       setTimeout(() => {
@@ -52,7 +53,6 @@ export default function ChatScreen() {
 
     const messageText = userMessage.trim();
 
-    // 1. Tambahkan pesan user ke UI
     const updatedHistory = [
       ...chatHistory,
       { role: "user", parts: [{ text: messageText }] },
@@ -63,7 +63,6 @@ export default function ChatScreen() {
     setIsAiTyping(true);
 
     try {
-      // 2. Kirim riwayat chat ke Laravel
       const response = await fetch(`${BASE_URL}/api/chat`, {
         method: "POST",
         headers: {
@@ -81,7 +80,6 @@ export default function ChatScreen() {
       const result = await response.json();
 
       if (result.success) {
-        // 3. Tambahkan balasan AI ke UI
         setChatHistory((prev) => [
           ...prev,
           { role: "model", parts: [{ text: result.reply }] },
@@ -184,8 +182,13 @@ export default function ChatScreen() {
           }
         />
 
-        {/* INPUT AREA */}
-        <View style={styles.inputContainer}>
+        {/* <--- 3. TERAPKAN PADDING DINAMIS DI INPUT AREA ---> */}
+        <View
+          style={[
+            styles.inputContainer,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
           <TextInput
             style={styles.textInput}
             placeholder="Tanya soal jadwal atau lapangan..."
@@ -289,7 +292,7 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderTopWidth: 1,
     borderTopColor: "#E5E7EB",
-    paddingBottom: Platform.OS === "ios" ? 30 : 16,
+    // <--- 4. HAPUS paddingBottom statis dari sini
   },
   textInput: {
     flex: 1,

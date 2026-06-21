@@ -16,6 +16,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+// === 1. TAMBAHKAN IMPORT INI ===
+import BASE_URL from "../../config"; // Sesuaikan jumlah titik (../) dengan posisi folder file ini
 
 export default function EditProfileScreen() {
   const router = useRouter();
@@ -32,7 +34,9 @@ export default function EditProfileScreen() {
   const fetchCurrentData = async () => {
     try {
       const token = await SecureStore.getItemAsync("userToken");
-      const response = await fetch("${BASE_URL}/api/user", {
+
+      // === 2. GUNAKAN TANDA BACKTICK (`) DI SINI ===
+      const response = await fetch(`${BASE_URL}/api/user`, {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: "application/json",
@@ -46,7 +50,7 @@ export default function EditProfileScreen() {
         setPhone(result.data.phone || "");
       }
     } catch (error) {
-      console.error(error);
+      console.error("Gagal mengambil data:", error);
     } finally {
       setFetching(false);
     }
@@ -57,7 +61,9 @@ export default function EditProfileScreen() {
     setLoading(true);
     try {
       const token = await SecureStore.getItemAsync("userToken");
-      const response = await fetch("${BASE_URL}/api/profile", {
+
+      // === 3. GUNAKAN TANDA BACKTICK (`) DI SINI JUGA ===
+      const response = await fetch(`${BASE_URL}/api/profile`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

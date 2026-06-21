@@ -1,19 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import {
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- IMPORT INI
 
 export default function BottomNav({ activeRoute }) {
   const router = useRouter();
 
+  // Membaca area bawah (Home Indicator/Tombol Navigasi HP)
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.bottomNav}>
-      {/* 1. Beranda */}
+    <View
+      style={[
+        styles.bottomNav,
+        // Tambahkan padding dinamis di sini
+        { paddingBottom: Math.max(insets.bottom, 16) },
+      ]}
+    >
       <TouchableOpacity style={styles.navItem} onPress={() => router.push("/")}>
         <Ionicons
           name={activeRoute === "home" ? "home" : "home-outline"}
@@ -30,7 +33,6 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
-      {/* 2. Eksplor */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/explore")}
@@ -50,7 +52,6 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
-      {/* 3. Asisten AI (BARU - Di Tengah) */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/chat")}
@@ -70,7 +71,6 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
-      {/* 4. Pesanan (Riwayat) */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/history")}
@@ -90,7 +90,6 @@ export default function BottomNav({ activeRoute }) {
         </Text>
       </TouchableOpacity>
 
-      {/* 5. Profil */}
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/profile")}
@@ -122,8 +121,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     flexDirection: "row",
     justifyContent: "space-around",
-    paddingVertical: 12,
-    paddingBottom: Platform.OS === "ios" ? 24 : 12,
+    paddingTop: 12,
+    // paddingBottom dihapus dari sini karena sudah dipindah ke inline style di atas
     borderTopWidth: 1,
     borderTopColor: "#F3F4F6",
     shadowColor: "#000",

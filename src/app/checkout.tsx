@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -14,12 +14,16 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- 1. IMPORT INI
 import { WebView } from "react-native-webview";
-import BASE_URL from "../.././config";
+import BASE_URL from "../../config";
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+
+  // <--- 2. PANGGIL HOOK SAFE AREA
+  const insets = useSafeAreaInsets();
 
   const fieldId = params.field_id;
   const fieldName = params.field_name;
@@ -32,13 +36,48 @@ export default function CheckoutScreen() {
   const [paymentType, setPaymentType] = useState("full");
   const [loading, setLoading] = useState(false);
 
-  // === STATE UNTUK WEBVIEW PEMBAYARAN ===
+  // === STATE WEBVIEW MIDTRANS ===
   const [paymentUrl, setPaymentUrl] = useState(null);
   const [showPaymentWeb, setShowPaymentWeb] = useState(false);
 
+  // === STATE PROMO/VOUCHER ===
+  const [promos, setPromos] = useState([]);
+  const [selectedPromo, setSelectedPromo] = useState(null);
+  const [showPromoModal, setShowPromoModal] = useState(false);
+
+  useEffect(() => {
+    fetchPromos();
+  }, []);
+
+  const fetchPromos = async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/promos`, {
+        headers: {
+          Accept: "application/json",
+          "ngrok-skip-browser-warning": "true",
+        },
+      });
+      const result = await response.json();
+      if (result.success) setPromos(result.data);
+    } catch (error) {
+      console.error("Gagal memuat promo:", error);
+    }
+  };
+
   const subtotal = selectedItems.reduce((total, item) => total + item.price, 0);
-  const tax = subtotal * 0.11;
-  const grandTotal = subtotal + tax;
+
+  let discountAmount = 0;
+  if (selectedPromo) {
+    if (selectedPromo.discount_type === "percent") {
+      discountAmount = subtotal * (selectedPromo.discount_amount / 100);
+    } else {
+      discountAmount = selectedPromo.discount_amount;
+    }
+  }
+
+  const afterDiscount = Math.max(0, subtotal - discountAmount);
+  const tax = afterDiscount * 0.11;
+  const grandTotal = afterDiscount + tax;
 
   const amountToPay =
     paymentType === "dp" ? grandTotal * (dpPercent / 100) : grandTotal;
@@ -58,6 +97,7 @@ export default function CheckoutScreen() {
         booking_date: bookingDate,
         payment_type: paymentType,
         subtotal: subtotal,
+        promo_id: selectedPromo ? selectedPromo.id : null,
         items: selectedItems,
       };
 
@@ -75,30 +115,24 @@ export default function CheckoutScreen() {
       const result = await response.json();
 
       if (result.success) {
-        // === PERUBAHAN: Buka WebView, BUKAN Browser HP ===
         setPaymentUrl(result.payment_url);
         setShowPaymentWeb(true);
       } else {
         Alert.alert("Gagal Checkout", result.message);
       }
     } catch (error) {
-      console.error(error);
       Alert.alert("Error", "Terjadi kesalahan sistem saat memproses checkout.");
     } finally {
       setLoading(false);
     }
   };
 
-  // === FUNGSI MENUTUP WEBVIEW DAN PINDAH KE RIWAYAT ===
   const handleClosePayment = () => {
     setShowPaymentWeb(false);
     router.replace("/history");
   };
 
-  // === FUNGSI DETEKSI URL (Jika sukses bayar, otomatis tutup) ===
   const handleNavChange = (navState) => {
-    // Jika Midtrans mengarahkan ke link sukses/callback milikmu
-    // (Kamu bisa menyesuaikan URL ini dengan callback di setting Midtrans)
     const url = navState.url;
     if (
       url.includes("transaction_status=settlement") ||
@@ -116,7 +150,6 @@ export default function CheckoutScreen() {
         backgroundColor="transparent"
       />
 
-      {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -132,7 +165,6 @@ export default function CheckoutScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
-        {/* CARD RINCIAN PESANAN */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Rincian Pemesanan</Text>
           <View style={styles.rowItem}>
@@ -158,67 +190,71 @@ export default function CheckoutScreen() {
           ))}
         </View>
 
-        {/* CARD METODE PEMBAYARAN */}
+        <TouchableOpacity
+          style={styles.promoCard}
+          onPress={() => setShowPromoModal(true)}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Ionicons name="ticket" size={24} color="#3A9E3F" />
+            <View style={{ marginLeft: 12 }}>
+              <Text style={styles.promoTitle}>Makin hemat pakai promo!</Text>
+              {selectedPromo ? (
+                <Text style={styles.promoAppliedText}>
+                  Voucher terpasang: {selectedPromo.code}
+                </Text>
+              ) : (
+                <Text style={styles.promoDesc}>
+                  Ketuk untuk melihat voucher
+                </Text>
+              )}
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+        </TouchableOpacity>
+
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Metode Pembayaran</Text>
-
           <TouchableOpacity
             style={[
               styles.paymentOption,
-              paymentType === "full" ? styles.paymentOptionActive : null,
+              paymentType === "full" && styles.paymentOptionActive,
             ]}
             onPress={() => setPaymentType("full")}
           >
-            <View style={styles.paymentOptionLeft}>
-              <Ionicons
-                name={
-                  paymentType === "full"
-                    ? "radio-button-on"
-                    : "radio-button-off"
-                }
-                size={24}
-                color={paymentType === "full" ? "#3A9E3F" : "#D1D5DB"}
-              />
-              <View style={{ marginLeft: 12 }}>
-                <Text style={styles.paymentOptionTitle}>
-                  Bayar Lunas (100%)
-                </Text>
-                <Text style={styles.paymentOptionDesc}>
-                  Bayar penuh sekarang, main tanpa beban.
-                </Text>
-              </View>
+            <Ionicons
+              name={
+                paymentType === "full" ? "radio-button-on" : "radio-button-off"
+              }
+              size={24}
+              color={paymentType === "full" ? "#3A9E3F" : "#D1D5DB"}
+            />
+            <View style={{ marginLeft: 12 }}>
+              <Text style={styles.paymentOptionTitle}>Bayar Lunas (100%)</Text>
             </View>
           </TouchableOpacity>
-
           <TouchableOpacity
             style={[
               styles.paymentOption,
-              paymentType === "dp" ? styles.paymentOptionActive : null,
+              paymentType === "dp" && styles.paymentOptionActive,
               { marginBottom: 0 },
             ]}
             onPress={() => setPaymentType("dp")}
           >
-            <View style={styles.paymentOptionLeft}>
-              <Ionicons
-                name={
-                  paymentType === "dp" ? "radio-button-on" : "radio-button-off"
-                }
-                size={24}
-                color={paymentType === "dp" ? "#3A9E3F" : "#D1D5DB"}
-              />
-              <View style={{ marginLeft: 12 }}>
-                <Text style={styles.paymentOptionTitle}>
-                  Bayar DP ({dpPercent}%)
-                </Text>
-                <Text style={styles.paymentOptionDesc}>
-                  Amankan slot, lunasi sisanya di tempat.
-                </Text>
-              </View>
+            <Ionicons
+              name={
+                paymentType === "dp" ? "radio-button-on" : "radio-button-off"
+              }
+              size={24}
+              color={paymentType === "dp" ? "#3A9E3F" : "#D1D5DB"}
+            />
+            <View style={{ marginLeft: 12 }}>
+              <Text style={styles.paymentOptionTitle}>
+                Bayar DP ({dpPercent}%)
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
 
-        {/* CARD RINCIAN HARGA */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Rincian Harga</Text>
           <View style={styles.rowItem}>
@@ -227,6 +263,18 @@ export default function CheckoutScreen() {
               Rp {subtotal.toLocaleString("id-ID")}
             </Text>
           </View>
+
+          {selectedPromo && (
+            <View style={styles.rowItem}>
+              <Text style={[styles.rowLabel, { color: "#16A34A" }]}>
+                Diskon ({selectedPromo.code})
+              </Text>
+              <Text style={[styles.rowValue, { color: "#16A34A" }]}>
+                - Rp {discountAmount.toLocaleString("id-ID")}
+              </Text>
+            </View>
+          )}
+
           <View style={styles.rowItem}>
             <Text style={styles.rowLabel}>PPN (11%)</Text>
             <Text style={styles.rowValue}>
@@ -243,15 +291,19 @@ export default function CheckoutScreen() {
             >
               Total Keseluruhan
             </Text>
-            <Text style={[styles.rowValue, { fontWeight: "bold" }]}>
+            <Text
+              style={[styles.rowValue, { fontWeight: "bold", fontSize: 16 }]}
+            >
               Rp {grandTotal.toLocaleString("id-ID")}
             </Text>
           </View>
         </View>
       </ScrollView>
 
-      {/* FOOTER */}
-      <View style={styles.footer}>
+      {/* <--- 3. TERAPKAN PADDING DINAMIS DI FOOTER INI (dan hapus huruf 'p' yang nyasar) ---> */}
+      <View
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}
+      >
         <View>
           <Text style={styles.footerLabel}>Total Tagihan Sekarang:</Text>
           <Text style={styles.footerPrice}>
@@ -271,9 +323,86 @@ export default function CheckoutScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* ==========================================
-          MODAL WEBVIEW PEMBAYARAN MIDTRANS
-          ========================================== */}
+      <Modal
+        visible={showPromoModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowPromoModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            onPress={() => setShowPromoModal(false)}
+          />
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Pilih Voucher</Text>
+              <TouchableOpacity
+                onPress={() => setShowPromoModal(false)}
+                style={styles.btnCloseModal}
+              >
+                <Ionicons name="close" size={24} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {promos.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  Yah, belum ada voucher yang tersedia saat ini.
+                </Text>
+              ) : (
+                promos.map((promo, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={[
+                      styles.promoItemCard,
+                      selectedPromo?.id === promo.id &&
+                        styles.promoItemCardActive,
+                    ]}
+                    onPress={() => {
+                      setSelectedPromo(
+                        selectedPromo?.id === promo.id ? null : promo,
+                      );
+                      setShowPromoModal(false);
+                    }}
+                  >
+                    <View style={styles.promoItemIcon}>
+                      <Ionicons
+                        name="pricetag"
+                        size={24}
+                        color={
+                          selectedPromo?.id === promo.id ? "white" : "#3A9E3F"
+                        }
+                      />
+                    </View>
+                    <View style={styles.promoItemInfo}>
+                      <Text style={styles.promoItemCode}>{promo.code}</Text>
+                      <Text style={styles.promoItemDesc}>
+                        Diskon{" "}
+                        {promo.discount_type === "percent"
+                          ? `${promo.discount_amount}%`
+                          : `Rp ${promo.discount_amount.toLocaleString("id-ID")}`}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={
+                        selectedPromo?.id === promo.id
+                          ? "checkmark-circle"
+                          : "ellipse-outline"
+                      }
+                      size={24}
+                      color={
+                        selectedPromo?.id === promo.id ? "#3A9E3F" : "#D1D5DB"
+                      }
+                    />
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
       <Modal
         visible={showPaymentWeb}
         animationType="slide"
@@ -285,28 +414,13 @@ export default function CheckoutScreen() {
             <Text style={styles.modalWebClose}>Tutup</Text>
           </TouchableOpacity>
         </View>
-
-        {paymentUrl ? (
+        {paymentUrl && (
           <WebView
             source={{ uri: paymentUrl }}
             style={{ flex: 1 }}
             onNavigationStateChange={handleNavChange}
-            startInLoadingState={true}
-            renderLoading={() => (
-              <ActivityIndicator
-                size="large"
-                color="#3A9E3F"
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  marginLeft: -18,
-                  marginTop: -18,
-                }}
-              />
-            )}
           />
-        ) : null}
+        )}
       </Modal>
     </View>
   );
@@ -366,9 +480,29 @@ const styles = StyleSheet.create({
   },
   scheduleTime: { fontSize: 14, color: "#374151" },
   schedulePrice: { fontSize: 14, fontWeight: "bold", color: "#374151" },
-  paymentOption: {
+
+  promoCard: {
     flexDirection: "row",
     justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "white",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  promoTitle: { fontSize: 14, fontWeight: "bold", color: "#111827" },
+  promoDesc: { fontSize: 12, color: "#6B7280", marginTop: 2 },
+  promoAppliedText: {
+    fontSize: 12,
+    color: "#16A34A",
+    fontWeight: "bold",
+    marginTop: 2,
+  },
+
+  paymentOption: {
+    flexDirection: "row",
     alignItems: "center",
     padding: 16,
     borderRadius: 12,
@@ -378,14 +512,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#F9FAFB",
   },
   paymentOptionActive: { borderColor: "#3A9E3F", backgroundColor: "#F0FDF4" },
-  paymentOptionLeft: { flexDirection: "row", alignItems: "center" },
   paymentOptionTitle: { fontSize: 14, fontWeight: "bold", color: "#111827" },
-  paymentOptionDesc: { fontSize: 12, color: "#6B7280", marginTop: 2 },
+
+  // <--- 4. HAPUS paddingBottom DARI SINI (karena sudah dipindah ke baris inline component) --->
   footer: {
     backgroundColor: "white",
     paddingHorizontal: 20,
     paddingVertical: 16,
-    paddingBottom: Platform.OS === "ios" ? 30 : 20,
     borderTopWidth: 1,
     borderTopColor: "#E5E7EB",
     flexDirection: "row",
@@ -404,7 +537,6 @@ const styles = StyleSheet.create({
   },
   btnCheckoutText: { color: "white", fontWeight: "bold", fontSize: 15 },
 
-  // === STYLE HEADER WEBVIEW ===
   modalWebHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -419,4 +551,50 @@ const styles = StyleSheet.create({
   },
   modalWebTitle: { fontSize: 16, fontWeight: "bold", color: "#111827" },
   modalWebClose: { fontSize: 14, color: "#DC2626", fontWeight: "bold" },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: "white",
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    padding: 24,
+    paddingBottom: Platform.OS === "ios" ? 40 : 24,
+    minHeight: "50%",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  modalTitle: { fontSize: 20, fontWeight: "bold", color: "#111827" },
+  btnCloseModal: { padding: 4, backgroundColor: "#F3F4F6", borderRadius: 20 },
+  emptyText: { textAlign: "center", color: "#9CA3AF", marginTop: 30 },
+
+  promoItemCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    marginBottom: 12,
+    backgroundColor: "#F9FAFB",
+  },
+  promoItemCardActive: { borderColor: "#3A9E3F", backgroundColor: "#F0FDF4" },
+  promoItemIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#DCFCE7",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  promoItemInfo: { flex: 1, marginLeft: 12 },
+  promoItemCode: { fontSize: 15, fontWeight: "bold", color: "#111827" },
+  promoItemDesc: { fontSize: 12, color: "#6B7280", marginTop: 2 },
 });
