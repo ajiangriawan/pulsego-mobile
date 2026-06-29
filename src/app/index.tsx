@@ -2,10 +2,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Image,
+  Modal,
   Platform,
   ScrollView,
   StatusBar,
@@ -13,6 +16,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import BASE_URL from "../.././config";
@@ -26,28 +30,88 @@ export default function HomeScreen() {
     "📍 Menunggu akses lokasi...",
   );
 
+  // === 1. STATE AUTENTIKASI ===
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userToken, setUserToken] = useState(null);
+
+  // === 2. STATE NOTIFIKASI DINAMIS (Bukan Dummy Lagi) ===
+  const [showNotif, setShowNotif] = useState(false);
+  const [isCleared, setIsCleared] = useState(false);
+  const [gameToday, setGameToday] = useState(null);
+  const [recentBookings, setRecentBookings] = useState([]);
+
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  // === FUNGSI MENGECEK STATUS LOGIN DARI SECURE STORE ===
+  useEffect(() => {
+    const checkLoginStatus = async () => {
+      try {
+        const token = await SecureStore.getItemAsync("userToken");
+        if (token !== null) {
+          setIsLoggedIn(true);
+          setUserToken(token);
+        } else {
+          setIsLoggedIn(false);
+        }
+      } catch (error) {
+        console.error("Gagal mengecek status login:", error);
+      }
+    };
+    checkLoginStatus();
+  }, []);
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.5,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+        }),
+      ]),
+    ).start();
+  }, [pulseAnim]);
+
+  // Cek apakah ada notifikasi untuk memicu animasi lonceng
+  const hasNotification =
+    isLoggedIn && (gameToday !== null || recentBookings.length > 0);
+
   const fetchHomeData = async (lat = null, lng = null) => {
     try {
-      // 1. Buat variabel berisi TEKS alamat URL-nya saja (tanpa await fetch)
       let apiUrl = `${BASE_URL}/api/home`;
-
-      // 2. Tambahkan parameter lokasi jika ada
       if (lat && lng) {
         apiUrl += `?lat=${lat}&lng=${lng}`;
       }
 
-      // 3. BARU eksekusi fetch-nya di sini menggunakan apiUrl yang sudah utuh
-      const response = await fetch(apiUrl, {
-        headers: {
-          Accept: "application/json",
-          "ngrok-skip-browser-warning": "true", // Jangan lupa ini untuk Ngrok
-        },
-      });
+      let headersConfig = {
+        Accept: "application/json",
+        "ngrok-skip-browser-warning": "true",
+      };
 
+      if (userToken) {
+        headersConfig["Authorization"] = `Bearer ${userToken}`;
+      }
+
+      const response = await fetch(apiUrl, {
+        headers: headersConfig,
+      });
       const result = await response.json();
 
       if (result.success) {
-        setFields(result.data.popular_fields);
+        setFields(result.data.popular_fields || []);
+
+        // Tangkap data riwayat & jadwal main dari API Laravel
+        if (result.data.game_today !== undefined) {
+          setGameToday(result.data.game_today);
+        }
+        if (result.data.recent_bookings !== undefined) {
+          setRecentBookings(result.data.recent_bookings);
+        }
       }
     } catch (error) {
       console.error("Gagal mengambil data API:", error);
@@ -59,20 +123,16 @@ export default function HomeScreen() {
   useEffect(() => {
     (async () => {
       let { status } = await Location.requestForegroundPermissionsAsync();
-
       if (status !== "granted") {
         setLocationStatus("📍 Izin lokasi ditolak");
         fetchHomeData();
         return;
       }
-
       setLocationStatus("📍 Membaca koordinat GPS...");
-
       try {
         let location = await Location.getCurrentPositionAsync({});
         const currentLat = location.coords.latitude;
         const currentLng = location.coords.longitude;
-
         setLocationStatus("📍 Lokasi ditemukan!");
         fetchHomeData(currentLat, currentLng);
       } catch (error) {
@@ -80,49 +140,66 @@ export default function HomeScreen() {
         fetchHomeData();
       }
     })();
-  }, []);
+  }, [userToken]);
 
   return (
-    // Gunakan View biasa di root, bukan SafeAreaView, agar konten bisa naik penuh
     <View style={styles.container}>
-      {/* ===== KONFIGURASI STATUS BAR ===== */}
-      {/* translucent=true memaksa konten merangsek naik ke area jam */}
       <StatusBar
-        barStyle="light-content" // Warna jam & baterai putih
-        backgroundColor="transparent" // Latar belakang jam transparan
-        translucent={true} // KONTEN NAIK KE ATAS!
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent={true}
       />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }} // Jarak agar tidak tertutup nav bawah
+        contentContainerStyle={{ paddingBottom: 120 }}
       >
-        {/* ===== HERO / HEADER SECTION (GRADASI HINGGA KE ATAS LAYAR) ===== */}
         <LinearGradient
-          colors={["#1E6B2A", "#3A9E3F", "#6DBE4E"]} // Gradasi tema PulseGo
+          colors={["#1E6B2A", "#3A9E3F", "#6DBE4E"]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.heroSection} // Perhatikan padding di style ini
+          style={styles.heroSection}
         >
           <View style={styles.headerTop}>
             <View>
-              <Text style={styles.greetingText}>👋 Halo, Sobat Olahraga!</Text>
+              <Text style={styles.greetingText}>
+                👋 Halo, {isLoggedIn ? "Sobat!" : "Sobat Olahraga!"}
+              </Text>
               <Text style={styles.titleText}>
                 Saatnya bermain{"\n"}hari ini! ⚽
               </Text>
-
               <View style={styles.locationBadge}>
                 <Text style={styles.locationText}>{locationStatus}</Text>
               </View>
             </View>
 
             <View style={styles.profileContainer}>
-              <TouchableOpacity style={styles.notificationBtn}>
+              <TouchableOpacity
+                style={styles.notificationBtn}
+                onPress={() => setShowNotif(true)}
+              >
                 <Ionicons
                   name="notifications-outline"
                   size={20}
                   color="white"
                 />
+                {!isCleared && hasNotification && (
+                  <View style={styles.dotContainer}>
+                    <Animated.View
+                      style={[
+                        styles.pingDot,
+                        {
+                          transform: [{ scale: pulseAnim }],
+                          opacity: pulseAnim.interpolate({
+                            inputRange: [1, 1.5],
+                            outputRange: [0.8, 0],
+                          }),
+                        },
+                      ]}
+                    />
+                    <View style={styles.solidDot} />
+                  </View>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -142,13 +219,11 @@ export default function HomeScreen() {
           </View>
         </LinearGradient>
 
-        {/* ===== MAIN WRAPPER ===== */}
         <View style={styles.mainContent}>
-          {/* Quick Menu */}
           <View style={styles.quickMenuContainer}>
             <MenuIcon
               icon="football"
-              title="Explor"
+              title="Eksplor"
               color="#16a34a"
               bg="#dcfce7"
               onPress={() => router.push("/explore")}
@@ -158,14 +233,11 @@ export default function HomeScreen() {
               title="Riwayat"
               color="#ca8a04"
               bg="#fef3c7"
-              onPress={() => router.push("/history")}
+              onPress={() => {
+                if (isLoggedIn) router.push("/history");
+                else router.push("/login");
+              }}
             />
-            {/* <MenuIcon
-              icon="wallet"
-              title="Bayar"
-              color="#9333ea"
-              bg="#ede9fe"
-            /> */}
             <MenuIcon
               icon="person"
               title="Profil"
@@ -175,7 +247,6 @@ export default function HomeScreen() {
             />
           </View>
 
-          {/* Promo Banner */}
           <LinearGradient
             colors={["#1E6B2A", "#3A9E3F"]}
             style={styles.promoBanner}
@@ -197,8 +268,6 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Render Data Dinamis */}
-          {/* Render Data Dinamis */}
           {loading ? (
             <ActivityIndicator
               size="large"
@@ -217,20 +286,196 @@ export default function HomeScreen() {
                 }
                 rating={field.rating}
                 imageUrl={field.image_url}
-                onPress={() => router.push(`/detail/${field.id}`)} // <--- PASTIKAN BARIS INI ADA
+                onPress={() => router.push(`/detail/${field.id}`)}
               />
             ))
           )}
         </View>
       </ScrollView>
 
-      {/* ===== BOTTOM NAVIGATION BAR ===== */}
       <BottomNav activeRoute="home" />
+
+      {/* ===== MODAL DROPDOWN NOTIFIKASI ===== */}
+      <Modal
+        visible={showNotif}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowNotif(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowNotif(false)}
+        >
+          <TouchableWithoutFeedback>
+            <View style={styles.notifDropdown}>
+              <View style={styles.notifHeader}>
+                <Text style={styles.notifHeaderTitle}>Notifikasi</Text>
+                <View style={{ flexDirection: "row", gap: 12 }}>
+                  {!isCleared && hasNotification && (
+                    <TouchableOpacity onPress={() => setIsCleared(true)}>
+                      <Text style={styles.notifClearText}>Bersihkan</Text>
+                    </TouchableOpacity>
+                  )}
+                  {isLoggedIn && (
+                    <TouchableOpacity
+                      onPress={() => {
+                        setShowNotif(false);
+                        router.push("/history");
+                      }}
+                    >
+                      <Text style={styles.notifHistoryText}>Lihat Riwayat</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+
+              <ScrollView style={{ maxHeight: 350 }}>
+                {!isLoggedIn ? (
+                  <View style={styles.notifEmpty}>
+                    <Text style={{ fontSize: 40, marginBottom: 8 }}>🔒</Text>
+                    <Text style={styles.notifEmptyTitle}>Akses Terbatas</Text>
+                    <Text
+                      style={[
+                        styles.notifEmptyDesc,
+                        { textAlign: "center", paddingHorizontal: 20 },
+                      ]}
+                    >
+                      Silakan masuk (login) terlebih dahulu untuk melihat
+                      aktivitas pemesanan dan notifikasi kamu.
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.btnLoginModal}
+                      onPress={() => {
+                        setShowNotif(false);
+                        router.push("/login");
+                      }}
+                    >
+                      <Text style={styles.btnLoginModalText}>
+                        Masuk Sekarang
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : !isCleared && hasNotification ? (
+                  <>
+                    {gameToday && (
+                      <TouchableOpacity
+                        style={styles.notifItemToday}
+                        onPress={() => {
+                          setShowNotif(false);
+                          router.push("/history");
+                        }}
+                      >
+                        <View style={styles.notifIconToday}>
+                          <Text style={{ fontSize: 18 }}>⚽</Text>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.notifTitleToday}>
+                            Jadwal Main Hari Ini!
+                          </Text>
+                          <Text style={styles.notifDesc}>
+                            Jangan lupa, kamu ada jadwal di{" "}
+                            <Text
+                              style={{ fontWeight: "bold", color: "#1F2937" }}
+                            >
+                              {gameToday.field?.name || "Lapangan"}
+                            </Text>
+                            .
+                          </Text>
+                          <Text style={styles.notifCode}>
+                            KODE: {gameToday.booking_code}
+                          </Text>
+                        </View>
+                      </TouchableOpacity>
+                    )}
+
+                    {recentBookings.map((booking) => {
+                      const isSuccess =
+                        booking.status === "paid" ||
+                        booking.status === "dp_paid";
+                      const isCancelled = booking.status === "cancelled";
+
+                      let title = "Menunggu Pembayaran";
+                      let desc = `Segera selesaikan pembayaran untuk pesanan ${booking.booking_code}.`;
+
+                      if (isSuccess) {
+                        title = "Pembayaran Berhasil";
+                        desc = `Booking lapangan pesanan ${booking.booking_code} telah dikonfirmasi.`;
+                      } else if (isCancelled) {
+                        title = "Booking Dibatalkan";
+                        desc = `Pesanan ${booking.booking_code} telah dibatalkan.`;
+                      }
+
+                      return (
+                        <TouchableOpacity
+                          key={booking.id}
+                          style={styles.notifItem}
+                          onPress={() => {
+                            setShowNotif(false);
+                            router.push("/history");
+                          }}
+                        >
+                          <View
+                            style={[
+                              styles.notifIcon,
+                              {
+                                backgroundColor: isSuccess
+                                  ? "#DBEAFE"
+                                  : isCancelled
+                                    ? "#FEE2E2"
+                                    : "#FEF3C7",
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                color: isSuccess
+                                  ? "#2563EB"
+                                  : isCancelled
+                                    ? "#DC2626"
+                                    : "#D97706",
+                                fontWeight: "900",
+                                fontSize: 14,
+                              }}
+                            >
+                              {isSuccess ? "✓" : isCancelled ? "✕" : "⏳"}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.notifTitle}>{title}</Text>
+                            <Text style={styles.notifDesc}>{desc}</Text>
+                            {/* Jika mau memunculkan waktu relatif, backend harus mengirim string difForHumans() */}
+                            <Text style={styles.notifTime}>
+                              {new Date(booking.created_at).toLocaleDateString(
+                                "id-ID",
+                              )}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </>
+                ) : (
+                  <View style={styles.notifEmpty}>
+                    <Text style={{ fontSize: 40, marginBottom: 8 }}>📭</Text>
+                    <Text style={styles.notifEmptyTitle}>
+                      Belum ada notifikasi
+                    </Text>
+                    <Text style={styles.notifEmptyDesc}>
+                      Aktivitas booking kamu akan muncul di sini.
+                    </Text>
+                  </View>
+                )}
+              </ScrollView>
+            </View>
+          </TouchableWithoutFeedback>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
+
 // === KOMPONEN BANTUAN ===
-// Tambahkan onPress di dalam kurung dan di dalam TouchableOpacity
 const MenuIcon = ({ icon, title, color, bg, onPress }) => (
   <TouchableOpacity style={styles.menuItem} onPress={onPress}>
     <View style={[styles.iconBox, { backgroundColor: bg }]}>
@@ -240,7 +485,6 @@ const MenuIcon = ({ icon, title, color, bg, onPress }) => (
   </TouchableOpacity>
 );
 
-// INI ADALAH FIELDCARD YANG BARU (Sudah menerima properti onPress)
 const FieldCard = ({
   name,
   type,
@@ -291,9 +535,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F9FAFB" },
   heroSection: {
     paddingHorizontal: 20,
-    // === KUNCI UTAMA ===
-    // paddingTop harus membaca tinggi StatusBar asli (untuk Android)
-    // agar konten tidak tertabrak jam, tapi gradasi tetap naik penuh ke atas.
     paddingTop:
       Platform.OS === "android" ? (StatusBar.currentHeight || 0) + 20 : 50,
     paddingBottom: 40,
@@ -328,6 +569,7 @@ const styles = StyleSheet.create({
   },
   locationText: { color: "#FFFFFF", fontSize: 10, fontWeight: "bold" },
   profileContainer: { flexDirection: "row", alignItems: "center", gap: 10 },
+
   notificationBtn: {
     width: 40,
     height: 40,
@@ -336,17 +578,32 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.3)",
+  dotContainer: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 10,
+    height: 10,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.5)",
   },
-  avatarText: { color: "white", fontWeight: "900", fontSize: 16 },
+  solidDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#F59E0B",
+    borderWidth: 1.5,
+    borderColor: "white",
+    position: "absolute",
+  },
+  pingDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#FBBF24",
+    position: "absolute",
+  },
+
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -369,7 +626,7 @@ const styles = StyleSheet.create({
   },
   menuItem: {
     backgroundColor: "white",
-    width: "22%",
+    width: "30%",
     paddingVertical: 12,
     borderRadius: 16,
     alignItems: "center",
@@ -486,25 +743,113 @@ const styles = StyleSheet.create({
   },
   btnBookingText: { color: "#047857", fontSize: 10, fontWeight: "bold" },
 
-  // === BOTTOM NAVIGATION BAR (STYLES TETAP SAMA) ===
-  bottomNav: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#FFFFFF",
-    flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 12,
-    paddingBottom: Platform.OS === "ios" ? 24 : 12,
-    borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 10,
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight + 60 : 90,
+    paddingHorizontal: 20,
+    alignItems: "flex-end",
   },
-  navItem: { alignItems: "center", justifyContent: "center" },
-  navText: { fontSize: 10, fontWeight: "bold", marginTop: 4, color: "#9CA3AF" },
+  notifDropdown: {
+    width: "95%",
+    backgroundColor: "white",
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
+    elevation: 15,
+  },
+  notifHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 16,
+    backgroundColor: "#F9FAFB",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
+  },
+  notifHeaderTitle: { fontSize: 14, fontWeight: "bold", color: "#1F2937" },
+  notifClearText: { fontSize: 10, fontWeight: "bold", color: "#9CA3AF" },
+  notifHistoryText: { fontSize: 10, fontWeight: "bold", color: "#059669" },
+
+  notifItemToday: {
+    flexDirection: "row",
+    padding: 16,
+    backgroundColor: "#ECFDF5",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
+    gap: 12,
+  },
+  notifIconToday: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#D1FAE5",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  notifTitleToday: {
+    fontSize: 12,
+    fontWeight: "900",
+    color: "#065F46",
+    marginBottom: 2,
+  },
+  notifCode: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: "#059669",
+    marginTop: 4,
+  },
+
+  notifItem: {
+    flexDirection: "row",
+    padding: 16,
+    backgroundColor: "white",
+    borderBottomWidth: 1,
+    borderBottomColor: "#F3F4F6",
+    gap: 12,
+  },
+  notifIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  notifTitle: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#1F2937",
+    marginBottom: 2,
+  },
+  notifDesc: { fontSize: 11, color: "#6B7280", lineHeight: 16 },
+  notifTime: {
+    fontSize: 10,
+    color: "#9CA3AF",
+    fontWeight: "600",
+    marginTop: 4,
+  },
+
+  notifEmpty: {
+    paddingVertical: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notifEmptyTitle: { fontSize: 14, fontWeight: "bold", color: "#1F2937" },
+  notifEmptyDesc: { fontSize: 11, color: "#6B7280", marginTop: 4 },
+
+  btnLoginModal: {
+    marginTop: 16,
+    backgroundColor: "#16A34A",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  btnLoginModalText: {
+    color: "white",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
 });

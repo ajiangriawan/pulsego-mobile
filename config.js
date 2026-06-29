@@ -1,3 +1,3 @@
-const BASE_URL = "https://gondola-overreach-equation.ngrok-free.dev";
+const BASE_URL = "https://thepulsego.com";
 
 export default BASE_URL;

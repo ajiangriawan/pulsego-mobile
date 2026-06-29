@@ -13,14 +13,12 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- 1. IMPORT HOOK SAFE AREA
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BASE_URL from "../../config";
 
 export default function ChatScreen() {
   const router = useRouter();
   const flatListRef = useRef(null);
-
-  // <--- 2. PANGGIL HOOK UNTUK MEMBACA BATAS BAWAH LAYAR
   const insets = useSafeAreaInsets();
 
   const [chatHistory, setChatHistory] = useState([
@@ -154,10 +152,12 @@ export default function ChatScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      {/* CHAT AREA */}
+      {/* CHAT AREA WITH KEYBOARD AVOIDING FIX */}
+      {/* CHAT AREA WITH KEYBOARD AVOIDING FIX */}
       <KeyboardAvoidingView
         style={styles.chatArea}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "android" ? -30 : 30}
       >
         <FlatList
           ref={flatListRef}
@@ -182,11 +182,11 @@ export default function ChatScreen() {
           }
         />
 
-        {/* <--- 3. TERAPKAN PADDING DINAMIS DI INPUT AREA ---> */}
+        {/* INPUT CONTAINER DINAMIS */}
         <View
           style={[
             styles.inputContainer,
-            { paddingBottom: Math.max(insets.bottom, 16) },
+            { paddingBottom: Math.max(insets.bottom) },
           ]}
         >
           <TextInput
@@ -292,7 +292,6 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderTopWidth: 1,
     borderTopColor: "#E5E7EB",
-    // <--- 4. HAPUS paddingBottom statis dari sini
   },
   textInput: {
     flex: 1,
@@ -300,7 +299,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 12,
     minHeight: 45,
     maxHeight: 100,
     fontSize: 14,
