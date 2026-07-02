@@ -14,15 +14,13 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- 1. IMPORT INI
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import BASE_URL from "../../config";
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-
-  // <--- 2. PANGGIL HOOK SAFE AREA
   const insets = useSafeAreaInsets();
 
   const fieldId = params.field_id;
@@ -132,14 +130,23 @@ export default function CheckoutScreen() {
     router.replace("/history");
   };
 
+  // === PERBAIKAN LOGIKA REDIRECT ===
   const handleNavChange = (navState) => {
     const url = navState.url;
+
     if (
+      url.includes("thepulsego.com") ||
       url.includes("transaction_status=settlement") ||
-      url.includes("transaction_status=pending")
+      url.includes("transaction_status=pending") ||
+      url.includes("transaction_status=deny") ||
+      url.includes("status_code=200") ||
+      url.includes("status_code=201")
     ) {
       handleClosePayment();
+      return false;
     }
+
+    return true;
   };
 
   return (
@@ -300,7 +307,6 @@ export default function CheckoutScreen() {
         </View>
       </ScrollView>
 
-      {/* <--- 3. TERAPKAN PADDING DINAMIS DI FOOTER INI (dan hapus huruf 'p' yang nyasar) ---> */}
       <View
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}
       >
@@ -407,6 +413,7 @@ export default function CheckoutScreen() {
         visible={showPaymentWeb}
         animationType="slide"
         onRequestClose={handleClosePayment}
+        style={styles.modalPayment}
       >
         <View style={styles.modalWebHeader}>
           <Text style={styles.modalWebTitle}>Pembayaran</Text>
@@ -419,6 +426,7 @@ export default function CheckoutScreen() {
             source={{ uri: paymentUrl }}
             style={{ flex: 1 }}
             onNavigationStateChange={handleNavChange}
+            onShouldStartLoadWithRequest={handleNavChange} // <--- PENAMBAHAN SATPAM
           />
         )}
       </Modal>
@@ -514,7 +522,6 @@ const styles = StyleSheet.create({
   paymentOptionActive: { borderColor: "#3A9E3F", backgroundColor: "#F0FDF4" },
   paymentOptionTitle: { fontSize: 14, fontWeight: "bold", color: "#111827" },
 
-  // <--- 4. HAPUS paddingBottom DARI SINI (karena sudah dipindah ke baris inline component) --->
   footer: {
     backgroundColor: "white",
     paddingHorizontal: 20,
@@ -548,6 +555,9 @@ const styles = StyleSheet.create({
     backgroundColor: "white",
     borderBottomWidth: 1,
     borderBottomColor: "#E5E7EB",
+  },
+  modalPayment: {
+    marginBottom: 16,
   },
   modalWebTitle: { fontSize: 16, fontWeight: "bold", color: "#111827" },
   modalWebClose: { fontSize: 14, color: "#DC2626", fontWeight: "bold" },

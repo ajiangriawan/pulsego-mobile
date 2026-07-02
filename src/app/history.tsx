@@ -121,13 +121,10 @@ export default function HistoryScreen() {
   const getCancelCalculation = (order) => {
     if (!order) return { dpAmount: 0, expectedRefund: 0 };
 
-    // Tarik persentase DP dari data backend atau default 50
     const dpPercent = order.min_dp_percent || 50;
     const dpAmount = order.raw_total_price * (dpPercent / 100);
 
     let expectedRefund = 0;
-    // Sesuai logika backend HomeController@cancelBooking:
-    // Jika status PAID dan nominal yang dibayar di atas nilai hangus DP
     if (order.status === "PAID" && order.raw_paid_amount > dpAmount) {
       expectedRefund = order.raw_paid_amount - dpAmount;
     }
@@ -141,7 +138,6 @@ export default function HistoryScreen() {
 
     const { expectedRefund } = getCancelCalculation(selectedOrder);
 
-    // Validasi Client Side Form Refund jika ada uang kembali
     if (expectedRefund > 0) {
       let errors = {};
       if (!refundBank.trim()) errors.refundBank = "Nama Bank wajib diisi";
@@ -180,7 +176,7 @@ export default function HistoryScreen() {
       if (result.success) {
         Alert.alert("Berhasil", result.message);
         setShowCancelModal(false);
-        fetchHistory(); // Refresh list data
+        fetchHistory();
       } else {
         Alert.alert("Gagal Membatalkan", result.message);
       }
@@ -197,14 +193,23 @@ export default function HistoryScreen() {
     fetchHistory();
   };
 
+  // === PERBAIKAN LOGIKA REDIRECT ===
   const handleNavChange = (navState) => {
     const url = navState.url;
+
     if (
+      url.includes("thepulsego.com") ||
       url.includes("transaction_status=settlement") ||
-      url.includes("transaction_status=pending")
+      url.includes("transaction_status=pending") ||
+      url.includes("transaction_status=deny") ||
+      url.includes("status_code=200") ||
+      url.includes("status_code=201")
     ) {
       handleClosePayment();
+      return false;
     }
+
+    return true;
   };
 
   const filteredOrders = orders.filter((order) => {
@@ -406,7 +411,6 @@ export default function HistoryScreen() {
                             gap: 8,
                           }}
                         >
-                          {/* Hapus tanda kutip setelah angka 16 di bawah ini */}
                           <Ionicons
                             name="cash-outline"
                             size={16}
@@ -441,7 +445,6 @@ export default function HistoryScreen() {
                     </TouchableOpacity>
                   ) : null}
 
-                  {/* === TOMBOL BATALKAN (MOBILE INTEGRATION) === */}
                   {order.is_cancellable ? (
                     <TouchableOpacity
                       style={styles.btnCancelOutline}
@@ -464,9 +467,6 @@ export default function HistoryScreen() {
 
       <BottomNav activeRoute="history" />
 
-      {/* ==========================================
-          MODAL WEBVIEW PEMBAYARAN MIDTRANS
-          ========================================== */}
       <Modal
         visible={showPaymentWeb}
         animationType="slide"
@@ -484,6 +484,7 @@ export default function HistoryScreen() {
             source={{ uri: paymentUrl }}
             style={{ flex: 1 }}
             onNavigationStateChange={handleNavChange}
+            onShouldStartLoadWithRequest={handleNavChange} // <--- PENAMBAHAN SATPAM
             startInLoadingState={true}
             renderLoading={() => (
               <ActivityIndicator
@@ -496,9 +497,6 @@ export default function HistoryScreen() {
         ) : null}
       </Modal>
 
-      {/* ==========================================
-          MODAL POPUP POP-UP PEMBATALAN (CANCEL DI MOBILE)
-          ========================================== */}
       <Modal
         visible={showCancelModal}
         animationType="fade"
@@ -507,7 +505,6 @@ export default function HistoryScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCancelContainer}>
-            {/* Header Modal */}
             <View style={styles.modalCancelHeader}>
               <View style={styles.iconAlertBg}>
                 <Ionicons name="warning-outline" size={24} color="#DC2626" />
@@ -520,7 +517,6 @@ export default function HistoryScreen() {
               </View>
             </View>
 
-            {/* Body Modal Detail Dana */}
             <View style={{ padding: 20 }}>
               <View style={styles.rowInfo}>
                 <Text style={styles.textLabel}>Uang DP (Hangus):</Text>
@@ -544,7 +540,6 @@ export default function HistoryScreen() {
                 </Text>
               </View>
 
-              {/* Form Input Rekening Jika ada dana refund */}
               {expectedRefund > 0 ? (
                 <View style={styles.refundFormBg}>
                   <Text style={styles.refundFormAlertText}>
@@ -623,7 +618,6 @@ export default function HistoryScreen() {
               )}
             </View>
 
-            {/* Footer Tombol Modal */}
             <View style={styles.modalCancelFooter}>
               <TouchableOpacity
                 style={styles.btnModalBack}
