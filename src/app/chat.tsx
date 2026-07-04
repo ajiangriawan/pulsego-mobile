@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BASE_URL from "../../config";
+import BottomNav from "../components/BottomNav";
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -153,7 +154,6 @@ export default function ChatScreen() {
       </View>
 
       {/* CHAT AREA WITH KEYBOARD AVOIDING FIX */}
-      {/* CHAT AREA WITH KEYBOARD AVOIDING FIX */}
       <KeyboardAvoidingView
         style={styles.chatArea}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -210,6 +210,7 @@ export default function ChatScreen() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+      <BottomNav activeRoute="chat" />
     </View>
   );
 }
@@ -245,7 +246,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-  chatArea: { flex: 1 },
+  chatArea: { flex: 1, marginBottom: 40 },
   chatList: { padding: 20, paddingBottom: 40 },
 
   messageBubble: {
@@ -291,6 +292,7 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: "white",
     borderTopWidth: 1,
+    marginBottom: 30,
     borderTopColor: "#E5E7EB",
   },
   textInput: {

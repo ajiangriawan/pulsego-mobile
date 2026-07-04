@@ -255,7 +255,7 @@ export default function HomeScreen() {
               <View style={styles.badgeNew}>
                 <Text style={styles.badgeNewText}>PENGGUNA BARU</Text>
               </View>
-              <Text style={styles.promoTitle}>Diskon 10% 🎉</Text>
+              <Text style={styles.promoTitle}>Diskon 50% 🎉</Text>
               <Text style={styles.promoSub}>Untuk booking pertama kamu!</Text>
             </View>
             <Text style={styles.promoEmoji}>⚽</Text>

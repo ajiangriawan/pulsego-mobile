@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import RenderHtml from "react-native-render-html";
 import BASE_URL from "../../../config";
 
 const { width } = Dimensions.get("window");
@@ -278,10 +279,28 @@ export default function FieldDetail() {
               <Text style={styles.ratingText}>4.8</Text>
             </View>
           </View>
-
           <Text style={styles.sectionTitle}>Deskripsi</Text>
-          <Text style={styles.description}>{field?.description}</Text>
-
+          {field?.description ? (
+            <RenderHtml
+              contentWidth={width}
+              source={{ html: field.description }}
+              tagsStyles={{
+                p: {
+                  fontSize: 14,
+                  color: "#4B5563",
+                  lineHeight: 22,
+                  marginTop: 0,
+                  marginBottom: 10,
+                },
+                strong: {
+                  fontWeight: "bold",
+                  color: "#111827",
+                },
+              }}
+            />
+          ) : (
+            <Text style={styles.description}>Tidak ada deskripsi</Text>
+          )}
           <Text style={styles.sectionTitle}>Fasilitas</Text>
           <View style={styles.facilityGrid}>
             {field?.facilities?.map((item, index) => (
@@ -291,7 +310,6 @@ export default function FieldDetail() {
               </View>
             ))}
           </View>
-
           <Text style={styles.sectionTitle}>Lokasi</Text>
           <View style={styles.locationBox}>
             <Ionicons

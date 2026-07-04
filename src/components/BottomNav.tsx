@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context"; // <--- IMPORT INI
 
 export default function BottomNav({ activeRoute }) {
@@ -56,10 +56,16 @@ export default function BottomNav({ activeRoute }) {
         style={styles.navItem}
         onPress={() => router.push("/chat")}
       >
-        <Ionicons
-          name={activeRoute === "chat" ? "chatbubbles" : "chatbubbles-outline"}
-          size={24}
-          color={activeRoute === "chat" ? "#3A9E3F" : "#9CA3AF"}
+        <Image
+          // Sesuaikan path 'require' ini dengan lokasi file PNG Anda disimpan
+          source={require("../../assets/images/iconai.png")}
+          style={{
+            width: 24,
+            height: 24,
+            // tintColor akan otomatis mewarnai ulang PNG Anda (khusus PNG transparan)
+            // tintColor: activeRoute === "chat" ? "#3A9E3F" : "#9CA3AF",
+          }}
+          resizeMode="contain"
         />
         <Text
           style={[
@@ -70,7 +76,6 @@ export default function BottomNav({ activeRoute }) {
           Asisten
         </Text>
       </TouchableOpacity>
-
       <TouchableOpacity
         style={styles.navItem}
         onPress={() => router.push("/history")}
